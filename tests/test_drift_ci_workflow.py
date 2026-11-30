@@ -4,8 +4,10 @@ import json
 import os
 import subprocess
 import tomllib
+from datetime import UTC, datetime
 from pathlib import Path
 
+import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -44,3 +46,47 @@ def test_workflow_trust_and_missing_evidence(tmp_path: Path) -> None:
     assert result.returncode == 2
     assert result.stderr == "glassbox: unable to verify drift report\n"
     assert "Refresh" in summary.read_text()
+
+
+@pytest.mark.parametrize(
+    ("status", "reason", "expected_exit", "neutral"),
+    [("healthy", None, 0, False), ("drift_detected", None, 1, False),
+     ("insufficient_data", "recent_window_too_small", 0, True)],
+)
+def test_workflow_preserves_status_and_summary(
+    tmp_path: Path, status: str, reason: str | None, expected_exit: int, neutral: bool
+) -> None:
+    ci = tmp_path / ".glassbox" / "ci"
+    ci.mkdir(parents=True)
+    (ci / "drift-gate-policy.toml").write_text(
+        (ROOT / ".glassbox/ci/drift-gate-policy.toml").read_text()
+    )
+    report = {
+        "format_version": "drift_gate_report_v1",
+        "generated_at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "agent_name": "replenishment-triage-ai", "policy_version": "drift_v2",
+        "policy_hash": "a" * 64, "baseline_id": "01ARZ3NDEKTSV4RRFFQ69G5FAV",
+        "status": status, "reason": reason,
+        "signals": [
+            {"name": name, "status": status, "reason": reason,
+             "baseline_count": 500, "recent_count": 200}
+            for name in ("confidence", "decision_type")
+        ],
+    }
+    (ci / "drift-report.json").write_text(json.dumps(report))
+    workflow = yaml.load(
+        (ROOT / ".github/workflows/drift-evidence-gate.yml").read_text(),
+        Loader=yaml.BaseLoader,
+    )
+    summary = tmp_path / "summary"
+    result = subprocess.run(
+        ["bash", "-e", "-o", "pipefail", "-c", workflow["jobs"]["drift-gate"]["steps"][-1]["run"]],
+        cwd=tmp_path, env={**os.environ,
+                          "PATH": f"{ROOT / '.venv/bin'}:{os.environ.get('PATH', '')}",
+                          "PYTHONPATH": str(ROOT), "GITHUB_STEP_SUMMARY": str(summary)},
+        capture_output=True, text=True, check=False,
+    )
+    assert result.returncode == expected_exit
+    assert result.stderr == ""
+    assert json.loads((tmp_path / "drift-gate-result.json").read_text())["status"] == status
+    assert ("Neutral: insufficient data" in summary.read_text()) is neutral
