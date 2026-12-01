@@ -25,6 +25,29 @@ def test_policy_and_example() -> None:
     assert example["generated_at"] == "GENERATED_AT_UTC"
 
 
+def test_workflow_uses_only_pinned_trusted_base_steps() -> None:
+    workflow = yaml.load(
+        (ROOT / ".github/workflows/drift-evidence-gate.yml").read_text(),
+        Loader=yaml.BaseLoader,
+    )
+    assert workflow["on"]["push"] == {"branches": ["main"]}
+    assert set(workflow["jobs"]) == {"drift-gate"}
+    job = workflow["jobs"]["drift-gate"]
+    assert "permissions" not in job
+    steps = job["steps"]
+    assert len(steps) == 4
+    assert steps[0]["uses"] == "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683"
+    assert steps[0]["with"] == {
+        "ref": "${{ github.event.pull_request.base.sha || github.sha }}",
+        "persist-credentials": "false",
+    }
+    assert steps[1]["uses"] == "actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065"
+    assert steps[1]["with"] == {"python-version": "3.11"}
+    assert steps[2]["run"] == "python -m pip install ."
+    assert "uses" not in steps[3]
+    assert "python -m glassbox drift verify-report" in steps[3]["run"]
+
+
 def test_workflow_trust_and_missing_evidence(tmp_path: Path) -> None:
     text = (ROOT / ".github/workflows/drift-evidence-gate.yml").read_text()
     workflow = yaml.load(text, Loader=yaml.BaseLoader)
