@@ -4,7 +4,7 @@ import json
 import os
 import subprocess
 import tomllib
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -49,12 +49,14 @@ def test_workflow_trust_and_missing_evidence(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    ("status", "reason", "expected_exit", "neutral"),
-    [("healthy", None, 0, False), ("drift_detected", None, 1, False),
-     ("insufficient_data", "recent_window_too_small", 0, True)],
+    ("status", "reason", "age_days", "expected_exit", "neutral"),
+    [("healthy", None, 0, 0, False), ("drift_detected", None, 0, 1, False),
+     ("insufficient_data", "recent_window_too_small", 0, 0, True),
+     ("healthy", None, 8, 2, False), ("healthy", None, -1, 2, False)],
 )
 def test_workflow_preserves_status_and_summary(
-    tmp_path: Path, status: str, reason: str | None, expected_exit: int, neutral: bool
+    tmp_path: Path, status: str, reason: str | None, age_days: int,
+    expected_exit: int, neutral: bool
 ) -> None:
     ci = tmp_path / ".glassbox" / "ci"
     ci.mkdir(parents=True)
@@ -63,7 +65,9 @@ def test_workflow_preserves_status_and_summary(
     )
     report = {
         "format_version": "drift_gate_report_v1",
-        "generated_at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "generated_at": (datetime.now(UTC) - timedelta(days=age_days)).strftime(
+            "%Y-%m-%dT%H:%M:%SZ"
+        ),
         "agent_name": "replenishment-triage-ai", "policy_version": "drift_v2",
         "policy_hash": "a" * 64, "baseline_id": "01ARZ3NDEKTSV4RRFFQ69G5FAV",
         "status": status, "reason": reason,
@@ -87,6 +91,11 @@ def test_workflow_preserves_status_and_summary(
         capture_output=True, text=True, check=False,
     )
     assert result.returncode == expected_exit
-    assert result.stderr == ""
-    assert json.loads((tmp_path / "drift-gate-result.json").read_text())["status"] == status
+    if expected_exit == 2:
+        assert result.stderr == "glassbox: unable to verify drift report\n"
+        assert (tmp_path / "drift-gate-result.json").read_text() == ""
+        assert "Refresh" in summary.read_text()
+    else:
+        assert result.stderr == ""
+        assert json.loads((tmp_path / "drift-gate-result.json").read_text())["status"] == status
     assert ("Neutral: insufficient data" in summary.read_text()) is neutral
