@@ -55,7 +55,7 @@ def test_synthetic_baseline_window_is_half_open(tmp_path, capsys, decision_at, e
      (499, 200, False, "baseline_rejected", None),
      (500, 199, False, "recent_window_too_small", 0),
      (500, 200, False, "healthy", 0),
-     (500, 200, False, "policy_changed_requires_rebaseline", 0),
+     (500, 200, False, "policy_changed_requires_rebaseline", 2),
      (500, 200, True, "drift_detected", 1)],
 )
 def test_synthetic_cli_to_gate(
@@ -129,4 +129,9 @@ def test_synthetic_cli_to_gate(
         '"replenishment-triage-ai"', '"agent-a"'))
     assert cli.main(["drift", "verify-report", "--report", str(report),
                      "--policy", str(policy)]) == gate_exit
-    assert json.loads(capsys.readouterr().out)["status"] == drift["status"]
+    captured = capsys.readouterr()
+    if gate_exit == 2:
+        assert captured.out == ""
+        assert captured.err == "glassbox: unable to verify drift report\n"
+    else:
+        assert json.loads(captured.out)["status"] == drift["status"]

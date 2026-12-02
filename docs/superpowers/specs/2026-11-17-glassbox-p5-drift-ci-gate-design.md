@@ -61,7 +61,7 @@ An `insufficient_data` signal may report zero counts when a baseline or recent
 window does not yet exist.
 
 The TOML policy specifies the expected report format, a maximum report age,
-the expected agent name, the expected drift policy version, and the exact
+the expected agent name, the expected drift policy version and hash, and the exact
 enabled signal set. These
 choices are version-controlled and therefore part of the audited gate
 contract. A new drift policy or monitored-signal set requires a reviewed policy

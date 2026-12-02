@@ -39,9 +39,20 @@ max_age_seconds = 604800
 expected_report_format = "drift_gate_report_v1"
 expected_agent_name = "replenishment-triage-ai"
 expected_policy_version = "drift_v2"
+expected_policy_hash = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 expected_signals = ["confidence", "decision_type"]
 """
 ERROR = "^Unable to verify drift report$"
+
+
+def test_report_rejects_different_valid_policy_hash(evidence: tuple[Path, Path]) -> None:
+    report, policy = evidence
+    assert verify_drift_gate_report(report, policy, clock=lambda: NOW).exit_code == 0
+    payload = copy.deepcopy(REPORT)
+    payload["policy_hash"] = "b" * 64
+    report.write_text(json.dumps(payload), encoding="utf-8")
+    with pytest.raises(DriftGateError, match=ERROR):
+        verify_drift_gate_report(report, policy, clock=lambda: NOW)
 
 
 def test_healthy_aggregate_cannot_hide_detected_drift(evidence: tuple[Path, Path]) -> None:
@@ -331,6 +342,9 @@ def test_rejects_duplicate_or_missing_json_keys(
         POLICY.replace("drift_gate_policy_v1", "drift_gate_policy_v2"),
         POLICY.replace("drift_gate_report_v1", "drift_gate_report_v2"),
         POLICY.replace('expected_policy_version = "drift_v2"\n', ""),
+        POLICY.replace('expected_policy_hash = "' + 'a' * 64 + '"\n', ""),
+        POLICY.replace('a' * 64, 'A' * 64),
+        POLICY.replace('a' * 64, 'a' * 63),
         "PRIVATE_DECISION_CONTENT",
     ],
 )

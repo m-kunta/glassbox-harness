@@ -384,6 +384,11 @@ summary. Detected drift returns 1. Missing, invalid, future-dated, or more than
 seven-day-old evidence returns 2. Refresh the snapshot regularly. Until a real
 snapshot is committed, the check fails with exit 2.
 
+The gate policy pins the expected drift policy hash as well as its version.
+When the drift policy changes, review and update `expected_policy_hash` and
+prepare a fresh report; reports from another hash fail verification even when
+their version and monitored signals match.
+
 For pull requests, GitHub uses the default branch's workflow definition and the
 workflow checks out `github.event.pull_request.base.sha`. CI verifies trusted
 base evidence without opening the database, calling a provider, or executing

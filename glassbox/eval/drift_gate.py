@@ -32,6 +32,7 @@ _POLICY_KEYS = frozenset(
         "expected_report_format",
         "expected_agent_name",
         "expected_policy_version",
+        "expected_policy_hash",
         "expected_signals",
     }
 )
@@ -107,6 +108,7 @@ class _DriftGatePolicy:
     max_age_seconds: int
     expected_agent_name: str
     expected_policy_version: str
+    expected_policy_hash: str
     expected_signals: tuple[str, ...]
 
 
@@ -164,10 +166,14 @@ def _parse_policy(text: str) -> _DriftGatePolicy:
     expected_signals = tuple(_identifier(signal) for signal in raw_signals)
     if len(expected_signals) != len(set(expected_signals)):
         raise ValueError
+    expected_hash = _string(fields["expected_policy_hash"])
+    if _POLICY_HASH.fullmatch(expected_hash) is None:
+        raise ValueError
     return _DriftGatePolicy(
         max_age_seconds=max_age,
         expected_agent_name=_identifier(fields["expected_agent_name"]),
         expected_policy_version=_identifier(fields["expected_policy_version"]),
+        expected_policy_hash=expected_hash,
         expected_signals=expected_signals,
     )
 
@@ -211,7 +217,10 @@ def verify_drift_gate_report(
         ):
             raise ValueError
         policy_hash = _string(fields["policy_hash"])
-        if _POLICY_HASH.fullmatch(policy_hash) is None:
+        if (
+            _POLICY_HASH.fullmatch(policy_hash) is None
+            or policy_hash != policy.expected_policy_hash
+        ):
             raise ValueError
         baseline_id = fields["baseline_id"]
         if baseline_id is not None or status != "insufficient_data":

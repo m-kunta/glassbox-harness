@@ -2877,6 +2877,7 @@ def test_drift_verify_report_success_and_failure_status(tmp_path, capsys):
         'format_version = "drift_gate_policy_v1"\nmax_age_seconds = 604800\n'
         'expected_report_format = "drift_gate_report_v1"\n'
         'expected_agent_name = "agent"\nexpected_policy_version = "drift_v2"\n'
+        'expected_policy_hash = "' + 'a' * 64 + '"\n'
         'expected_signals = ["confidence"]\n'
     )
     data = {

@@ -14,15 +14,21 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_policy_and_example() -> None:
+    from glassbox.eval.drift import default_policy_path, load_policy
+
     ci = ROOT / ".glassbox/ci"
     assert tomllib.loads((ci / "drift-gate-policy.toml").read_text()) == {
         "format_version": "drift_gate_policy_v1", "max_age_seconds": 604800,
         "expected_report_format": "drift_gate_report_v1",
         "expected_agent_name": "replenishment-triage-ai", "expected_policy_version": "drift_v2",
+        "expected_policy_hash": "2dba4bb7310bcf39427226e3302d1e8d9f4323e0ef25e02cc791d98d3873a4ec",
         "expected_signals": ["confidence", "decision_type"],
     }
     example = json.loads((ci / "drift-report.json.example").read_text())
     assert example["generated_at"] == "GENERATED_AT_UTC"
+    assert example["policy_hash"] == load_policy(default_policy_path()).policy_hash
+    gate_policy = tomllib.loads((ci / "drift-gate-policy.toml").read_text())
+    assert gate_policy["expected_policy_hash"] == load_policy(default_policy_path()).policy_hash
 
 
 def test_workflow_uses_only_pinned_trusted_base_steps() -> None:
@@ -92,7 +98,8 @@ def test_workflow_preserves_status_and_summary(
             "%Y-%m-%dT%H:%M:%SZ"
         ),
         "agent_name": "replenishment-triage-ai", "policy_version": "drift_v2",
-        "policy_hash": "a" * 64, "baseline_id": "01ARZ3NDEKTSV4RRFFQ69G5FAV",
+        "policy_hash": "2dba4bb7310bcf39427226e3302d1e8d9f4323e0ef25e02cc791d98d3873a4ec",
+        "baseline_id": "01ARZ3NDEKTSV4RRFFQ69G5FAV",
         "status": status, "reason": reason,
         "signals": [
             {"name": name, "status": status, "reason": reason,
