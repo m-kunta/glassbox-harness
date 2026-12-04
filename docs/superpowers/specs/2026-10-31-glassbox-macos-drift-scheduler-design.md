@@ -1,7 +1,7 @@
 # macOS Drift Scheduler Design
 
 **Date:** 2026-10-31  
-**Status:** Approved for implementation planning  
+**Status:** Implemented for macOS.
 **Scope:** opt-in, per-user macOS `launchd` scheduling for the existing
 `glassbox drift` command.
 

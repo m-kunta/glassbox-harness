@@ -1,8 +1,8 @@
 # P3b: Drift monitoring design
 
 **Date:** 2026-09-29
-**Status:** Proposed — revisions pending review
-**Scope:** drift monitoring only. Counterfactual providers and external alerts remain deferred P3 work.
+**Status:** Implemented with later v2 remediation; see [TODO.md](../../../TODO.md) for current operational prerequisites.
+**Original scope:** drift monitoring only. Counterfactual providers and external alerts were deferred when this design was written; both were implemented later.
 
 ## Goal
 

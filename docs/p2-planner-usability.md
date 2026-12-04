@@ -25,8 +25,8 @@ requested information unaided; record uncertainty or hints in Notes.
 
 For each of five cards, ask the participant to identify the verdict, two
 evidence items, one rejected alternative, and the evidence timestamp. Then ask
-them to perform one operational action across the session: accept a decision,
-modify a decision with replacement JSON, reject a decision, supersede one of
+them to perform each of these operational actions across the session: accept a
+decision, modify a decision with replacement JSON, reject a decision, supersede one of
 their earlier actions, and resubmit one identical action to verify duplicate
 delivery does not create another history row.
 

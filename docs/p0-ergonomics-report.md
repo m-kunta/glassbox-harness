@@ -1,7 +1,8 @@
 # P0 acceptance gate and SDK ergonomics report
 
-**Status: P0 evidence is complete; P1 is awaiting explicit approval.** This
-document records the P0 evidence; it is not an approval to begin P1.
+**Historical report:** P0 evidence was complete when this report was written.
+P1 was subsequently approved on 2026-08-30; see the decision log in
+[`TODO.md`](../TODO.md) for the current project record.
 
 ## Benchmark evidence
 
@@ -103,5 +104,5 @@ The former acceptance blockers are resolved and reviewed:
 2. **No-Glassbox execution:** an isolated subprocess executes a representative
    `TriageAgent.run` without resolving Glassbox and verifies the domain result.
 
-P0 now satisfies its evidence gate. Obtain **explicit P1 approval** before
-starting P1; this report itself is not that approval.
+At the time of this report, P0 satisfied its evidence gate and P1 approval was
+still required. That approval was subsequently recorded on 2026-08-30.

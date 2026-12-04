@@ -1,7 +1,7 @@
 # Discord Drift Alerts Design
 
 **Date:** 2026-10-24  
-**Status:** Approved for implementation planning  
+**Status:** Implemented as opt-in delivery.
 **Scope:** automatic, opt-in Discord incoming-webhook delivery for persisted
 `drift_detected` reports only.
 

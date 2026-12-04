@@ -1,7 +1,7 @@
 # P5 Static Operations Dashboard Design
 
 **Date:** 2026-11-06  
-**Status:** Draft for user review  
+**Status:** Implemented; see [TODO.md](../../../TODO.md) for remaining operational work.
 **Scope:** one offline, self-contained operational HTML report generated from
 the existing Glassbox database.
 

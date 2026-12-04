@@ -1,6 +1,6 @@
 # Explicit Trace Cost Ingestion Design
 
-**Status:** Approved design — pending written-spec review
+**Status:** Implemented; cost remains disabled in the default drift policy.
 
 ## Purpose
 

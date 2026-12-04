@@ -1,6 +1,6 @@
 # P5: Credential-free calibrated-judge CI gate design
 
-**Status:** Approved for implementation planning
+**Status:** Implemented; real operator-generated judge evidence is still required.
 
 ## Purpose
 

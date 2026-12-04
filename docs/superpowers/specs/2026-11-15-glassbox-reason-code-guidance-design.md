@@ -2,7 +2,7 @@
 
 ## Status
 
-Approved for implementation planning on 2026-11-15.
+Implemented after approval on 2026-11-15.
 
 ## Problem
 

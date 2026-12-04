@@ -69,7 +69,7 @@ This is the living project backlog. Refine an item when new evidence changes its
 - [x] Add a non-blocking live-provider smoke mode that reuses the scripted suite contract and cases; keep it outside the deterministic CI gate until its credentials, cost controls, and nondeterminism policy are approved.
 - [x] During P1.3 authoring, inspect the initial do-nothing cases for evidence or alternatives added only to satisfy the uniform evaluation floor; strengthen real-agent reasoning requirements if padding appears, without category exemptions.
 
-## P2 — Decision Cards and feedback (blocked by P1)
+## P2 — Decision Cards and feedback
 
 ### P2.1 — Security baseline and plan
 
@@ -96,7 +96,7 @@ This is the living project backlog. Refine an item when new evidence changes its
 
 ## P3 — LLM evaluation
 
-- [x] Calibrate the LLM judge against human labels and enforce agreement thresholds.
+- [x] Implement judge calibration against human labels and enforce agreement thresholds; actual calibration remains dependent on real labeled decisions and judge results.
 - [x] Add policy-governed drift monitoring with immutable baselines, CLI audit snapshots, and a read-only local report.
 - [x] Add explicit cost ingestion; preserve null costs as missing observations. `trace_cost_usd` remains disabled until a versioned policy enables it and a new baseline is created.
 - [ ] Enable optional `trace_latency_ms` monitoring for an agent only after verifying trace cadence supports the 200-trace baseline and 100-trace recent sample floors; create a new policy-hash baseline.
@@ -106,12 +106,13 @@ This is the living project backlog. Refine an item when new evidence changes its
 - [x] Add opt-in macOS daily drift scheduling with explicit install, status, replacement, and removal commands.
 - [x] Add CI gating once monitoring has an approved operational policy.
 - [ ] Record and periodically refresh an operator-generated judge gate report on the protected base branch.
+- [ ] Resolve the judge CLI `.env` scope discrepancy: it currently reads from the current working directory, which can be an agent's directory, rather than a fixed Glassbox project root. Define and verify the intended root before changing credential-loading behavior.
 
 ## P4 — Outcome reconciliation
 
 - [x] Implement outcome ingestion and deferred-truth reconciliation.
 
-## P5 — Dashboard and operations (deferred)
+## P5 — Dashboard and operations
 
 - [x] Add dashboard generation.
 - [x] Wire CI workflow automation.

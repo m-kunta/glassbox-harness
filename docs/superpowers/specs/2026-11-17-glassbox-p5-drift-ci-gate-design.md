@@ -1,6 +1,7 @@
 # P5: Credential-free drift-evidence CI gate design
 
-**Status:** Draft for review
+**Status:** Approved and implemented. Real operator-reviewed drift evidence is
+still required on the protected base branch; see [TODO.md](../../../TODO.md).
 
 ## Purpose
 
@@ -61,10 +62,9 @@ An `insufficient_data` signal may report zero counts when a baseline or recent
 window does not yet exist.
 
 The TOML policy specifies the expected report format, a maximum report age,
-the expected agent name, the expected drift policy version and hash, and the exact
-enabled signal set. These
-choices are version-controlled and therefore part of the audited gate
-contract. A new drift policy or monitored-signal set requires a reviewed policy
+the expected agent name, the expected drift policy version and hash, and the
+exact enabled signal set. These choices are version-controlled and therefore
+part of the audited gate contract. A new drift policy or monitored-signal set requires a reviewed policy
 update and a fresh report; CI never compares reports across policy cohorts.
 
 The initial maximum age is seven days, matching the judge-evidence policy.

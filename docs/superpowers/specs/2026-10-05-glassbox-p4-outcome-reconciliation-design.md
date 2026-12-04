@@ -1,6 +1,6 @@
 # Glassbox P4 Outcome Reconciliation Design
 
-**Status:** Proposed for review
+**Status:** Implemented with later v2 remediation; see [TODO.md](../../../TODO.md).
 
 **Goal:** Ingest realized, decision-linked outcomes from a JSONL export and
 produce reproducible deferred-truth coverage, confusion-matrix, and override

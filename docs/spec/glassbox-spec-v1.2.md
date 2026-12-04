@@ -1,5 +1,10 @@
 # Glassbox — Agent Evaluation, Observability & Explainability Harness
 
+> **Historical source specification:** This document records the v1.2 design
+> and is not a current implementation-status report. Later approved decisions
+> and implementation can differ; consult [the living backlog](../../TODO.md)
+> and [operator guide](../../README.md) for current status and behavior.
+
 **Version:** 1.2 (implementation-ready build spec — supersedes v1.1)
 **Owner:** Mohith Kunta
 **Target repo:** `glassbox`

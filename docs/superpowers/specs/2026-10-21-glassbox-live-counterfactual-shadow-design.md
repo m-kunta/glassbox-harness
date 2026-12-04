@@ -1,6 +1,6 @@
 # Live Counterfactual Shadow Execution Design
 
-**Status:** Approved design — pending written-spec review
+**Status:** Implemented as an explicit, opt-in integration.
 
 ## Purpose
 

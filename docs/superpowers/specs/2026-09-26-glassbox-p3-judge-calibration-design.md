@@ -1,7 +1,7 @@
 # P3a: LLM judge calibration design
 
 **Date:** 2026-09-26  
-**Status:** Proposed — revisions pending approval for implementation planning
+**Status:** Implemented; real-label calibration and operational CI evidence remain dependent on real data. See [TODO.md](../../../TODO.md).
 
 **Scope:** the first P3 increment only: collect optional human reasoning-quality labels, run a configured LLM judge against them, persist its provenance, and enforce the calibration gate. Drift monitoring, counterfactual providers, and alerts remain a later P3 increment.
 

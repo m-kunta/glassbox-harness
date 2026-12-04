@@ -1,6 +1,6 @@
 # P3/P4 Remediation v2 Design
 
-**Status:** Draft — remediation direction approved; pending written-spec review
+**Status:** Implemented; real-telemetry prerequisites remain as recorded in [TODO.md](../../../TODO.md).
 
 ## Purpose
 

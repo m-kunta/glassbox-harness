@@ -4,6 +4,11 @@ Glassbox is a local-first Python tracing harness for supply-chain agent decision
 It provides a non-invasive tracing SDK, bounded fail-open collection, and local
 SQLite trace inspection.
 
+Current implementation status and remaining prerequisites are tracked in
+[TODO.md](TODO.md). Dated designs and plans under
+[docs/superpowers](docs/superpowers/README.md) are historical records and may
+describe features that were deferred when those documents were written.
+
 ## Trace an existing agent
 
 Decorate an agent entry point with `@glassbox.trace`, then configure the SDK
@@ -83,8 +88,8 @@ export GLASSBOX_LOCAL_ACCESS_TOKEN='replace-with-a-secret-from-your-existing-sec
 glassbox serve --port 8787
 ```
 
-Open `http://127.0.0.1:8787/login` and enter the same token. Glassbox does not
-load `.env` files or bind the server to a network interface. Set
+Open `http://127.0.0.1:8787/login` and enter the same token. The planner server
+does not load `.env` files or bind to a network interface. Set
 `GLASSBOX_DATABASE` when the database is not `glassbox.sqlite3` in the current
 directory. The server verifies that an existing database has the current schema
 before it binds. After login, `/` lists decisions, `/decision/<id>` shows a
@@ -146,9 +151,9 @@ sections remain readable.
 The snapshot excludes Decision Cards, traces, evidence, prompts, completions,
 blobs, feedback, overrides, credentials, and provider URLs. It does not start the
 live server, inspect scheduler or Discord health, send alerts, or run CI gates.
-Use `glassbox schedule status-drift` for scheduler status; drift CI automation
-remains separate deferred work. The calibrated judge gate below verifies
-operator-generated evidence independently.
+Use `glassbox schedule status-drift` for scheduler status. The separate drift
+and calibrated-judge CI workflows verify operator-reviewed evidence, as
+described below; neither generates evidence in CI.
 
 ## Run the calibrated LLM judge
 
@@ -163,11 +168,13 @@ python -m pip install -e '.[judge-openai]'  # + openai
 python -m pip install -e '.[judge-gemini]'  # + google-genai
 ```
 
-Configure the judge in a `.env` file in the **project root only** (the
-directory you run `glassbox` from) — a `.env` in any other directory,
-including an agent's own working directory, is never read. Any value already
-set in the process environment always takes precedence over the same key in
-`.env`. Required keys:
+The judge CLI currently reads `.env` from its **current working directory**,
+not a fixed Glassbox installation root. Run it from the intended Glassbox
+project directory and avoid running it from an agent directory containing a
+different `.env`. A nonempty process-environment value takes precedence over
+the same key in `.env`; file values are not injected into the environment.
+This differs from the originally approved root-scoped behavior and is tracked
+in `TODO.md`. Required keys:
 
 - `GLASSBOX_JUDGE_PROVIDER` — one of `claude`, `openai`, `gemini`, `ollama`.
 - `GLASSBOX_JUDGE_MODEL` — the provider's model identifier.
@@ -536,8 +543,8 @@ glassbox schedule remove-drift
 
 Removal unloads only the valid Glassbox-owned job and leaves the database,
 baselines, drift runs, delivery history, policies, `.env`, and logs intact.
-Drift-specific GitHub Actions and CI gating, non-macOS scheduling, custom times,
-retries, and escalation remain deferred. The calibrated judge CI gate is separate.
+The separate drift-evidence CI gating workflow is implemented as described
+above; non-macOS scheduling, custom times, retries, and escalation remain deferred.
 
 ## Import and reconcile deferred outcomes
 
@@ -621,8 +628,10 @@ Outcomes commands return these exact process exit codes:
   Check stderr; no successful result JSON is printed. A failure after processing
   begins may leave already accepted rows committed.
 
-P4 ships this local CLI import/report workflow. Dashboard generation, alerts,
-scheduling, and CI automation remain deferred.
+P4 ships this local CLI import/report workflow. The static operations dashboard
+also displays reconciliation metrics. The drift scheduler, alerts, and CI
+evidence gates are separate features; they do not automate outcome import or
+reconciliation.
 
 ## Run an offline counterfactual prompt experiment
 

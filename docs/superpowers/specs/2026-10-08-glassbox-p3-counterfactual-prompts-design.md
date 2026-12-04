@@ -1,7 +1,7 @@
 # P3c: Counterfactual prompt variants design
 
 **Date:** 2026-10-08
-**Status:** Proposed — approved design pending written-spec review
+**Status:** Implemented; see [TODO.md](../../../TODO.md) for current status.
 **Scope:** an explicit offline CLI experiment that runs one checked-in prompt
 variant against recorded decisions. Live decision-time shadow execution, UI,
 notifications, scheduling, CI gating, and a claim that one prompt is globally
