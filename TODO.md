@@ -106,7 +106,7 @@ This is the living project backlog. Refine an item when new evidence changes its
 - [x] Add opt-in macOS daily drift scheduling with explicit install, status, replacement, and removal commands.
 - [x] Add CI gating once monitoring has an approved operational policy.
 - [ ] Record and periodically refresh an operator-generated judge gate report on the protected base branch.
-- [ ] Resolve the judge CLI `.env` scope discrepancy: it currently reads from the current working directory, which can be an agent's directory, rather than a fixed Glassbox project root. Define and verify the intended root before changing credential-loading behavior.
+- [x] Resolve the judge CLI `.env` scope discrepancy: use the identified Glassbox checkout root, an explicitly selected absolute configuration directory, or process environment only for installed deployments; never implicitly read the working directory.
 
 ## P4 — Outcome reconciliation
 

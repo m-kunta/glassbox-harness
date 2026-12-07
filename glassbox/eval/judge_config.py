@@ -66,16 +66,17 @@ class JudgeConfig:
     is_remote: bool
 
 
-def load_judge_config(project_root: Path, environ: Mapping[str, str]) -> JudgeConfig:
+def load_judge_config(project_root: Path | None, environ: Mapping[str, str]) -> JudgeConfig:
     """Load and validate judge configuration for one invocation.
 
-    ``project_root``'s own ``.env`` file (if any) is read with
-    ``dotenv_values``, which never mutates ``os.environ``. ``environ`` is
+    ``project_root``'s own ``.env`` file (if provided and present) is read with
+    ``dotenv_values``, which never mutates ``os.environ``. With no root, only
+    ``environ`` is consulted. ``environ`` is
     consulted for the same keys and wins whenever it carries a non-empty
     value; neither ``environ`` nor the parsed dotenv mapping is mutated by
     this function.
     """
-    file_values = dotenv_values(Path(project_root) / ".env")
+    file_values = dotenv_values(Path(project_root) / ".env") if project_root is not None else {}
 
     def resolve(key: str) -> str | None:
         process_value = environ.get(key)

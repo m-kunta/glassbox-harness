@@ -2040,6 +2040,117 @@ def _patch_judge_config_error(monkeypatch: pytest.MonkeyPatch, message: str) -> 
     monkeypatch.setattr("glassbox.eval.judge_config.load_judge_config", _raise)
 
 
+def test_judge_ignores_agent_cwd_env_and_uses_checkout_env(tmp_path, monkeypatch, capsys):
+    import glassbox.cli as cli
+
+    root = tmp_path / "glassbox"
+    package = root / "glassbox"
+    agent = tmp_path / "agent"
+    package.mkdir(parents=True)
+    agent.mkdir()
+    (root / "pyproject.toml").write_text('[project]\nname = "glassbox"\n')
+    (root / ".env").write_text("GLASSBOX_JUDGE_PROVIDER=ollama\n"
+                               "GLASSBOX_JUDGE_MODEL=checkout-model\n"
+                               "GLASSBOX_JUDGE_OLLAMA_URL=http://127.0.0.1:11434\n")
+    (agent / ".env").write_text("GLASSBOX_JUDGE_PROVIDER=openai\n"
+                                "GLASSBOX_JUDGE_MODEL=agent-model\nOPENAI_API_KEY=agent-key\n")
+    for key in ("GLASSBOX_JUDGE_PROVIDER", "GLASSBOX_JUDGE_MODEL",
+                "GLASSBOX_JUDGE_OLLAMA_URL", "OPENAI_API_KEY"):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setattr(cli, "__file__", str(package / "cli.py"))
+    monkeypatch.chdir(agent)
+    seen = []
+    from glassbox.eval import judge_config
+
+    original = judge_config.load_judge_config
+
+    def capture(project_root, environ):
+        config = original(project_root, environ)
+        seen.append(config)
+        return config
+
+    monkeypatch.setattr(judge_config, "load_judge_config", capture)
+    assert cli.main(["--database", str(tmp_path / "missing"), "judge", "--since", "7d"]) == 2
+    assert seen[0].provider == "ollama"
+    assert seen[0].model == "checkout-model"
+    assert "agent-key" not in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("explicit", [False, True])
+def test_installed_judge_uses_only_explicit_config_root_or_process_env(
+    tmp_path, monkeypatch, capsys, explicit
+):
+    import glassbox.cli as cli
+    from glassbox.eval import judge_config
+
+    site = tmp_path / "site-packages"
+    package = site / "glassbox"
+    agent = tmp_path / "agent"
+    config_root = tmp_path / "operator-config"
+    package.mkdir(parents=True)
+    agent.mkdir()
+    config_root.mkdir()
+    for directory, model in ((site, "site-model"), (agent, "agent-model"),
+                             (config_root, "explicit-model")):
+        (directory / ".env").write_text("GLASSBOX_JUDGE_PROVIDER=ollama\n"
+                                        f"GLASSBOX_JUDGE_MODEL={model}\n"
+                                        "GLASSBOX_JUDGE_OLLAMA_URL=http://127.0.0.1:11434\n")
+    for key in ("GLASSBOX_JUDGE_PROVIDER", "GLASSBOX_JUDGE_MODEL", "GLASSBOX_JUDGE_OLLAMA_URL"):
+        monkeypatch.delenv(key, raising=False)
+    if not explicit:
+        monkeypatch.setenv("GLASSBOX_JUDGE_PROVIDER", "ollama")
+        monkeypatch.setenv("GLASSBOX_JUDGE_MODEL", "process-model")
+        monkeypatch.setenv("GLASSBOX_JUDGE_OLLAMA_URL", "http://127.0.0.1:11434")
+    monkeypatch.setattr(cli, "__file__", str(package / "cli.py"))
+    monkeypatch.chdir(agent)
+    original = judge_config.load_judge_config
+    seen = []
+
+    def capture(project_root, environ):
+        config = original(project_root, environ)
+        seen.append(config)
+        return config
+
+    monkeypatch.setattr(judge_config, "load_judge_config", capture)
+    options = ["--config-root", str(config_root)] if explicit else []
+    assert cli.main(["--database", str(tmp_path / "missing"), "judge", "--since", "7d",
+                     *options]) == 2
+    assert seen[0].model == ("explicit-model" if explicit else "process-model")
+    capsys.readouterr()
+
+
+def test_installed_judge_without_process_config_does_not_read_ambient_dotenv(
+    tmp_path, monkeypatch, capsys
+):
+    import glassbox.cli as cli
+
+    site = tmp_path / "site-packages"
+    package = site / "glassbox"
+    agent = tmp_path / "agent"
+    package.mkdir(parents=True)
+    agent.mkdir()
+    contents = ("GLASSBOX_JUDGE_PROVIDER=ollama\nGLASSBOX_JUDGE_MODEL=ambient\n"
+                "GLASSBOX_JUDGE_OLLAMA_URL=http://127.0.0.1:11434\n")
+    (site / ".env").write_text(contents)
+    (agent / ".env").write_text(contents)
+    for key in ("GLASSBOX_JUDGE_PROVIDER", "GLASSBOX_JUDGE_MODEL", "GLASSBOX_JUDGE_OLLAMA_URL"):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setattr(cli, "__file__", str(package / "cli.py"))
+    monkeypatch.chdir(agent)
+    assert cli.main(["judge", "--since", "7d"]) == 2
+    assert "GLASSBOX_JUDGE_PROVIDER is required" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("config_root", ["relative", "/nonexistent-glassbox-config-root"])
+def test_judge_rejects_invalid_explicit_config_root(config_root, capsys):
+    from glassbox.cli import main
+
+    assert main(["judge", "--since", "7d", "--config-root", config_root]) == 2
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err == "glassbox: unable to configure judge: invalid config root\n"
+
+
 def _patch_run_judge(
     monkeypatch: pytest.MonkeyPatch, report: _FakeJudgeReport
 ) -> list[tuple[object, ...]]:

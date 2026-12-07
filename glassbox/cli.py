@@ -9,6 +9,7 @@ import re
 import sqlite3
 import subprocess
 import sys
+import tomllib
 from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -57,6 +58,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     judge_command.add_argument("--allow-self-judge", action="store_true")
     judge_command.add_argument("--confirm-egress", action="store_true")
     judge_command.add_argument("--require-calibrated", action="store_true")
+    judge_command.add_argument("--config-root", type=Path,
+                               help="explicit directory containing judge .env")
     drift_command = commands.add_parser("drift", help="create or inspect agent drift reports")
     drift_command.add_argument("--agent", dest="report_agent")
     drift_command.add_argument("--policy", type=Path)
@@ -550,7 +553,18 @@ def main(argv: Sequence[str] | None = None) -> int:
         from glassbox.store.database import TimestampMigrationError
 
         database_path = Path(arguments.database)
-        project_root = Path.cwd()
+        project_root = arguments.config_root
+        if project_root is None:
+            candidate = Path(__file__).resolve().parents[1]
+            try:
+                project_metadata = tomllib.loads((candidate / "pyproject.toml").read_text())
+                if project_metadata.get("project", {}).get("name") == "glassbox":
+                    project_root = candidate
+            except (OSError, ValueError, AttributeError):
+                pass
+        elif not project_root.is_absolute() or not project_root.is_dir():
+            print("glassbox: unable to configure judge: invalid config root", file=sys.stderr)
+            return 2
         try:
             config = load_judge_config(project_root, os.environ)
         except JudgeConfigError as exc:

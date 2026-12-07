@@ -168,13 +168,14 @@ python -m pip install -e '.[judge-openai]'  # + openai
 python -m pip install -e '.[judge-gemini]'  # + google-genai
 ```
 
-The judge CLI currently reads `.env` from its **current working directory**,
-not a fixed Glassbox installation root. Run it from the intended Glassbox
-project directory and avoid running it from an agent directory containing a
-different `.env`. A nonempty process-environment value takes precedence over
+In a Glassbox source checkout, the judge reads `.env` from the checkout root,
+regardless of the current working directory. For an installed package without
+a checkout, it reads only the process environment unless you explicitly select
+an absolute configuration directory with `judge --config-root /absolute/path`;
+that directory's `.env` is then read. An explicit config root also overrides
+checkout detection. A nonempty process-environment value takes precedence over
 the same key in `.env`; file values are not injected into the environment.
-This differs from the originally approved root-scoped behavior and is tracked
-in `TODO.md`. Required keys:
+Required keys:
 
 - `GLASSBOX_JUDGE_PROVIDER` — one of `claude`, `openai`, `gemini`, `ollama`.
 - `GLASSBOX_JUDGE_MODEL` — the provider's model identifier.
