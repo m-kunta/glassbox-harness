@@ -137,7 +137,8 @@ def test_reconciliation_v2_classifies_urgency(urgency, occurred, label):
     policy = load_policy(path)
     assert policy.policy_version == "reconciliation_v2"
     assert policy.maturity_days == 30
-    assert policy.policy_hash != load_policy(default_policy_path()).policy_hash
+    assert policy.policy_hash != load_policy(path.with_name("reconciliation_v1.toml")).policy_hash
+    assert policy == load_policy(default_policy_path())
     assert derive_label(
         policy, decision(recommendation={"urgency": urgency, "action": "arbitrary prose"}),
         outcome(value={"occurred": occurred}),
@@ -607,7 +608,7 @@ def test_policy_hash_is_canonical_and_default_policy_is_versioned(tmp_path: Path
     assert load_policy(path) == policy
     canonical = json.dumps(tomllib.loads(POLICY), sort_keys=True, separators=(",", ":"))
     assert policy.policy_hash == hashlib.sha256(canonical.encode()).hexdigest()
-    assert load_policy(default_policy_path()) == policy
+    assert load_policy(default_policy_path()).policy_version == "reconciliation_v2"
     with pytest.raises(FrozenInstanceError):
         policy.maturity_days = 2
 

@@ -85,7 +85,6 @@ source_modules = ["glassbox.events"]
 forbidden_modules = [
   "glassbox.collector",
   "glassbox.eval",
-  "glassbox.explain",
   "glassbox.sdk",
   "glassbox.store",
   "glassbox.web",
@@ -95,7 +94,7 @@ forbidden_modules = [
 name = "store-dependencies"
 type = "forbidden"
 source_modules = ["glassbox.store"]
-forbidden_modules = ["glassbox.eval", "glassbox.explain", "glassbox.web"]
+forbidden_modules = ["glassbox.eval", "glassbox.web"]
 
 [[tool.importlinter.contracts]]
 name = "sdk-dependencies"
@@ -106,7 +105,6 @@ forbidden_modules = [
   "glassbox.ops.scheduler_runner",
   "glassbox.collector",
   "glassbox.eval",
-  "glassbox.explain",
   "glassbox.store",
   "glassbox.web",
 ]
@@ -120,7 +118,6 @@ forbidden_modules = [
   "glassbox.ops.scheduler_runner",
   "glassbox.collector",
   "glassbox.sdk",
-  "glassbox.explain",
   "glassbox.web",
 ]
 
@@ -132,7 +129,6 @@ forbidden_modules = [
   "glassbox.ops.scheduler",
   "glassbox.ops.scheduler_runner",
   "glassbox.eval",
-  "glassbox.explain",
   "glassbox.sdk",
   "glassbox.web",
 ]

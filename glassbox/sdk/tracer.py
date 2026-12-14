@@ -221,6 +221,15 @@ class SpanScope(AbstractContextManager[None]):
 class DecisionScope(AbstractContextManager["DecisionScope"]):
     """Buffer evidence and emit it only with a completed owning decision."""
 
+    @property
+    def decision_id(self) -> str | None:
+        """Return the current decision's ID, or None when tracing is inactive.
+
+        An ID does not guarantee that the decision was persisted; the collector
+        is fail-open and writes asynchronously.
+        """
+        return self._state.decision_id if self._state is not None else None
+
     def __init__(self, *, entity_type: str, entity_id: str, decision_type: str) -> None:
         self._entity_type = entity_type
         self._entity_id = entity_id

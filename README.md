@@ -322,9 +322,9 @@ historical telemetry exists, then create an audit snapshot or inspect the
 live read-only report:
 
 ```shell
-glassbox drift baseline --agent replenishment-triage-ai \
+glassbox drift baseline --agent replenishment-triage \
   --start 2026-09-01T00:00:00Z --end 2026-10-01T00:00:00Z
-glassbox drift --agent replenishment-triage-ai
+glassbox drift --agent replenishment-triage
 glassbox serve
 # visit http://127.0.0.1:8787/drift after local login
 ```
@@ -384,7 +384,7 @@ context for batch-size changes.
 The drift evidence gate verifies a compact, operator-reviewed snapshot at
 `.glassbox/ci/drift-report.json` against the checked-in
 `.glassbox/ci/drift-gate-policy.toml`. Run `glassbox drift --agent
-replenishment-triage-ai` locally and project its report into the documented
+replenishment-triage` locally and project its report into the documented
 shape in `.glassbox/ci/drift-report.json.example`. Set `format_version` to
 `drift_gate_report_v1` and copy the report's UTC `as_of` into `generated_at`,
 replacing the trailing `+00:00` with `Z`. Copy the agent, policy version and
@@ -445,7 +445,7 @@ as `localhost.example.com` are rejected; an invalid report URL is omitted from
 the alert. A loopback link opens the viewer's own machine, so it is useful only
 where that local Glassbox report is available; normal local login is required.
 
-Run `glassbox drift --agent replenishment-triage-ai` as usual. Delivery occurs
+Run `glassbox drift --agent replenishment-triage` as usual. Delivery occurs
 automatically only after a `drift_detected` report is persisted. Baseline
 creation, `healthy`, `watch`, insufficient-data reports, and the read-only
 `/drift` page do not send alerts. The payload is a compact operational summary:
@@ -499,7 +499,7 @@ environment where Glassbox is installed:
 ```shell
 glassbox schedule install-drift \
   --database /absolute/path/to/glassbox.sqlite3 \
-  --agent replenishment-triage-ai \
+  --agent replenishment-triage \
   --policy /absolute/path/to/glassbox/glassbox/eval/policies/drift_v2.toml
 
 glassbox schedule status-drift
@@ -520,7 +520,7 @@ Installation refuses an existing job unless it is Glassbox-owned and you pass
 ```shell
 glassbox schedule install-drift \
   --database /absolute/path/to/glassbox.sqlite3 \
-  --agent replenishment-triage-ai \
+  --agent replenishment-triage \
   --policy /absolute/path/to/glassbox/glassbox/eval/policies/drift_v2.toml \
   --replace
 ```
@@ -560,7 +560,7 @@ above; non-macOS scheduling, custom times, retries, and escalation remain deferr
 ## Import and reconcile deferred outcomes
 
 Import observed outcomes from JSONL, then print a read-only reconciliation
-report for the same database. Select reconciliation v2 explicitly for both commands:
+report for the same database. Both commands default to reconciliation v2:
 
 ```shell
 glassbox outcomes import \
@@ -572,12 +572,10 @@ glassbox outcomes report --policy glassbox/eval/policies/reconciliation_v2.toml
 
 Both commands use `GLASSBOX_DATABASE` or `glassbox.sqlite3` by default. Select
 another database with `glassbox --database PATH outcomes ...`.
-reconciliation_v1 remains the default for legacy compatibility:
-[`glassbox/eval/policies/reconciliation_v1.toml`](glassbox/eval/policies/reconciliation_v1.toml).
-The urgency rule described below requires explicit
-`--policy glassbox/eval/policies/reconciliation_v2.toml` on both subcommands;
-omitting it selects the legacy v1 action-matching rule. Both checked-in policies
-remain available as versioned artifacts.
+The default v2 policy uses the urgency rule described below. For historical v1
+results, explicitly pass `--policy glassbox/eval/policies/reconciliation_v1.toml`
+to both commands. Existing results retain their original policy hash; re-import
+outcomes under v2 when a v2 report is needed.
 
 Each nonblank input line must explicitly identify a persisted decision by its
 `decision_id`; Glassbox does not infer a match from a SKU or another business
@@ -781,9 +779,10 @@ shadow = LiveShadowExecutor(
 )
 
 
-def on_completed_decision(decision_id: str) -> None:
+def on_completed_decision(decision) -> None:
     # The application invokes this hook only after DecisionScope.complete().
-    shadow.submit(decision_id, approved_artifact)
+    if decision.decision_id is not None:
+        shadow.submit(decision.decision_id, approved_artifact)
 
 
 # During application shutdown, inspect local counters and close admission:
@@ -792,9 +791,10 @@ def on_completed_decision(decision_id: str) -> None:
 ```
 
 Wire that hook explicitly for each selected decision after `DecisionScope.complete()`;
-pass the exact recorded `DecisionEvent.decision_id`
-from your integration. `complete()` returns no ID, and the SDK supplies no
-automatic shadow hook. Do not submit an incomplete decision or create a new
+read `decision.decision_id` from the scope and submit it only when it is not
+`None`. The ID identifies the decision but does not guarantee persistence:
+collection is asynchronous and fail-open. The SDK supplies no automatic shadow
+hook. Do not submit an incomplete decision or create a new
 executor per decision. Submission does not wait for source persistence or a
 provider request; SDK, collector, and web code do not initiate shadow work.
 

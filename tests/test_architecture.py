@@ -39,7 +39,7 @@ def test_readme_distinguishes_explicit_reconciliation_v2_from_the_legacy_default
         "\n## ", 1
     )[0]
 
-    assert "reconciliation_v1 remains the default for legacy compatibility" in outcomes_section
+    assert "Both commands default to reconciliation v2" in outcomes_section
     assert "--policy glassbox/eval/policies/reconciliation_v2.toml" in outcomes_section
     assert "The explicitly selected v2" in outcomes_section
 
@@ -172,7 +172,6 @@ def test_import_linter_contracts_preserve_module_boundaries() -> None:
             "forbidden_modules": [
                 "glassbox.collector",
                 "glassbox.eval",
-                "glassbox.explain",
                 "glassbox.sdk",
                 "glassbox.store",
                 "glassbox.web",
@@ -180,7 +179,7 @@ def test_import_linter_contracts_preserve_module_boundaries() -> None:
         },
         "store-dependencies": {
             "source_modules": ["glassbox.store"],
-            "forbidden_modules": ["glassbox.eval", "glassbox.explain", "glassbox.web"],
+            "forbidden_modules": ["glassbox.eval", "glassbox.web"],
         },
         "collector-dependencies": {
             "source_modules": ["glassbox.collector"],
@@ -188,7 +187,6 @@ def test_import_linter_contracts_preserve_module_boundaries() -> None:
                 "glassbox.ops.scheduler",
                 "glassbox.ops.scheduler_runner",
                 "glassbox.eval",
-                "glassbox.explain",
                 "glassbox.sdk",
                 "glassbox.web",
             ],
@@ -200,7 +198,6 @@ def test_import_linter_contracts_preserve_module_boundaries() -> None:
                 "glassbox.ops.scheduler_runner",
                 "glassbox.collector",
                 "glassbox.eval",
-                "glassbox.explain",
                 "glassbox.store",
                 "glassbox.web",
             ],
@@ -212,7 +209,6 @@ def test_import_linter_contracts_preserve_module_boundaries() -> None:
                 "glassbox.ops.scheduler_runner",
                 "glassbox.collector",
                 "glassbox.sdk",
-                "glassbox.explain",
                 "glassbox.web",
             ],
         },

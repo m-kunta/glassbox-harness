@@ -801,6 +801,26 @@ def test_drift_calendar_overflow_returns_safe_operational_failure(
         assert connection.execute("SELECT count(*) FROM drift_runs").fetchone()[0] == 0
 
 
+def test_outcomes_default_policy_imports_high_urgency_as_true_positive(
+    tmp_path: Path, capsys
+) -> None:  # type: ignore[no-untyped-def]
+    from glassbox.cli import main
+    from tests.eval.test_reconciliation import json_row, seed_outcomes_database
+
+    path = tmp_path / "glassbox.sqlite3"
+    seed_outcomes_database(path)
+    with sqlite3.connect(path) as connection:
+        connection.execute('UPDATE decisions SET recommendation = ?',
+                           (json.dumps({"urgency": "HIGH", "action": "Review now"}),))
+    input_path, rejects = tmp_path / "input.jsonl", tmp_path / "rejects.jsonl"
+    input_path.write_text(json_row() + "\n")
+    assert main(["--database", str(path), "outcomes", "import", "--input", str(input_path),
+                 "--rejects", str(rejects)]) == 0
+    capsys.readouterr()
+    with sqlite3.connect(path) as connection:
+        assert connection.execute("SELECT label FROM outcomes").fetchone() == ("tp",)
+
+
 def test_outcomes_import_returns_one_and_writes_rejects_for_partial_success(
     tmp_path: Path, capsys
 ) -> None:  # type: ignore[no-untyped-def]
@@ -813,6 +833,7 @@ def test_outcomes_import_returns_one_and_writes_rejects_for_partial_success(
     input_path.write_text(json_row() + "\n" + json_row(value={"occurred": False}) + "\n")
     assert main([
         "--database", str(path), "outcomes", "import",
+        "--policy", "glassbox/eval/policies/reconciliation_v1.toml",
         "--input", str(input_path), "--rejects", str(rejects),
     ]) == 1
     captured = capsys.readouterr()
@@ -837,6 +858,7 @@ def test_outcomes_import_returns_zero_for_clean_idempotent_replay(
     input_path.write_text(json_row() + "\n")
     args = [
         "--database", str(path), "outcomes", "import",
+        "--policy", "glassbox/eval/policies/reconciliation_v1.toml",
         "--input", str(input_path), "--rejects", str(rejects),
     ]
     assert main(args) == 0
@@ -859,6 +881,7 @@ def test_outcomes_import_horizon_overflow_has_defined_exit_and_safe_json(
     input_path.write_text(json_row(horizon_days=horizon) + "\n")
     assert main([
         "--database", str(path), "outcomes", "import",
+        "--policy", "glassbox/eval/policies/reconciliation_v1.toml",
         "--input", str(input_path), "--rejects", str(rejects),
     ]) == 1
     captured = capsys.readouterr()
@@ -888,6 +911,7 @@ def test_outcomes_import_rejects_submicrosecond_lines_and_keeps_later_valid_line
 
     assert main([
         "--database", str(path), "outcomes", "import",
+        "--policy", "glassbox/eval/policies/reconciliation_v1.toml",
         "--input", str(input_path), "--rejects", str(rejects),
     ]) == 1
 
@@ -928,6 +952,7 @@ def test_outcomes_import_rejects_lone_surrogates_and_keeps_later_valid_line(
 
     assert main([
         "--database", str(path), "outcomes", "import",
+        "--policy", "glassbox/eval/policies/reconciliation_v1.toml",
         "--input", str(input_path), "--rejects", str(rejects),
     ]) == 1
 

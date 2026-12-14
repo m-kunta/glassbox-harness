@@ -220,7 +220,7 @@ class ReconciliationReport:
 
 
 def default_policy_path() -> Path:
-    return Path(__file__).parent / "policies" / "reconciliation_v1.toml"
+    return Path(__file__).parent / "policies" / "reconciliation_v2.toml"
 
 
 def _string(value: object, reason: str) -> str:

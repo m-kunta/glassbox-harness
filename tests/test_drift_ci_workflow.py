@@ -20,7 +20,7 @@ def test_policy_and_example() -> None:
     assert tomllib.loads((ci / "drift-gate-policy.toml").read_text()) == {
         "format_version": "drift_gate_policy_v1", "max_age_seconds": 604800,
         "expected_report_format": "drift_gate_report_v1",
-        "expected_agent_name": "replenishment-triage-ai", "expected_policy_version": "drift_v2",
+        "expected_agent_name": "replenishment-triage", "expected_policy_version": "drift_v2",
         "expected_policy_hash": "2dba4bb7310bcf39427226e3302d1e8d9f4323e0ef25e02cc791d98d3873a4ec",
         "expected_signals": ["confidence", "decision_type"],
     }
@@ -29,6 +29,23 @@ def test_policy_and_example() -> None:
     assert example["policy_hash"] == load_policy(default_policy_path()).policy_hash
     gate_policy = tomllib.loads((ci / "drift-gate-policy.toml").read_text())
     assert gate_policy["expected_policy_hash"] == load_policy(default_policy_path()).policy_hash
+
+
+def test_real_agent_report_is_accepted_and_synthetic_cohort_is_rejected(tmp_path: Path) -> None:
+    from glassbox.eval.drift_gate import DriftGateError, verify_drift_gate_report
+
+    ci = ROOT / ".glassbox/ci"
+    report = json.loads((ci / "drift-report.json.example").read_text())
+    now = datetime(2026, 11, 17, 12, tzinfo=UTC)
+    report["generated_at"] = "2026-11-17T12:00:00Z"
+    path = tmp_path / "report.json"
+    path.write_text(json.dumps(report))
+    policy = ci / "drift-gate-policy.toml"
+    assert verify_drift_gate_report(path, policy, clock=lambda: now).status == "insufficient_data"
+    report["agent_name"] = "replenishment-triage-synthetic"
+    path.write_text(json.dumps(report))
+    with pytest.raises(DriftGateError):
+        verify_drift_gate_report(path, policy, clock=lambda: now)
 
 
 def test_workflow_uses_only_pinned_trusted_base_steps() -> None:
@@ -97,7 +114,7 @@ def test_workflow_preserves_status_and_summary(
         "generated_at": (datetime.now(UTC) - timedelta(days=age_days)).strftime(
             "%Y-%m-%dT%H:%M:%SZ"
         ),
-        "agent_name": "replenishment-triage-ai", "policy_version": "drift_v2",
+        "agent_name": "replenishment-triage", "policy_version": "drift_v2",
         "policy_hash": "2dba4bb7310bcf39427226e3302d1e8d9f4323e0ef25e02cc791d98d3873a4ec",
         "baseline_id": "01ARZ3NDEKTSV4RRFFQ69G5FAV",
         "status": status, "reason": reason,

@@ -294,6 +294,30 @@ def test_decision_owns_all_evidence_until_it_is_completed(
     )
 
 
+def test_decision_id_is_available_to_submit_and_matches_event(
+    configured_collector: RecordingCollector,
+) -> None:
+    @gb.trace
+    def decide() -> str | None:
+        with gb.decision_context(entity_type="sku", entity_id="1", decision_type="flag") as scope:
+            identifier = scope.decision_id
+            scope.complete(recommendation={}, rationale="", rationale_citations=[],
+                           confidence=0.5, alternatives_considered=[])
+            return identifier
+
+    identifier = decide()
+    assert identifier is not None
+    event = next(e for e in configured_collector.events if isinstance(e, DecisionEvent))
+    assert identifier == event.decision_id
+
+
+def test_decision_id_is_none_when_tracing_disabled(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("GLASSBOX_ENABLED", "0")
+    gb.init(agent="triage", version="test")
+    with gb.decision_context(entity_type="sku", entity_id="1", decision_type="flag") as scope:
+        assert scope.decision_id is None
+
+
 def test_nested_decision_contexts_are_rejected(configured_collector: RecordingCollector) -> None:
     @gb.trace
     def decide() -> None:

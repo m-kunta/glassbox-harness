@@ -126,7 +126,7 @@ def test_synthetic_cli_to_gate(
     report.write_text(json.dumps(compact))
     policy = tmp_path / "policy.toml"
     policy.write_text((ROOT / ".glassbox/ci/drift-gate-policy.toml").read_text().replace(
-        '"replenishment-triage-ai"', '"agent-a"'))
+        '"replenishment-triage"', '"agent-a"'))
     assert cli.main(["drift", "verify-report", "--report", str(report),
                      "--policy", str(policy)]) == gate_exit
     captured = capsys.readouterr()
