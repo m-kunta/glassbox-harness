@@ -59,6 +59,13 @@ _SCHEMA_OBJECTS = _TABLES + _INDEXES + _COUNTERFACTUAL_TRIGGERS + _DISCORD_TRIGG
 _LEGACY_TABLE_PREFIX = "__glassbox_pre_strict_"
 _JUDGE_CALIBRATION_TABLES = ("feedback", "eval_runs", "eval_results")
 _JUDGE_CALIBRATION_TABLE_PREFIX = "__glassbox_pre_judge_calibration_"
+_TIMESTAMP_TABLES = (
+    _BASE_TABLES
+    + ("drift_baselines", "drift_runs")
+    + _COUNTERFACTUAL_TABLES
+    + _DISCORD_TABLES
+)
+_TIMESTAMP_TABLE_PREFIX = "__glassbox_pre_day_end_"
 _UTC_OFFSET = timedelta(0)
 
 
@@ -230,8 +237,10 @@ def _initialize_schema(connection: sqlite3.Connection) -> None:
                 connection,
                 "010_discord_deliveries.sql",
                 schema_objects,
-                _current_schema_objects(),
+                _released_010_schema_objects(),
             )
+        elif schema_objects == _released_010_schema_objects():
+            _apply_day_end_timestamp_migration(connection)
         else:
             raise _unsupported_schema_error()
 
@@ -260,6 +269,7 @@ def _migration_needed(connection: sqlite3.Connection, predecessor: dict[str, str
         _released_007_schema_objects(),
         _released_008_schema_objects(),
         _released_009_schema_objects(),
+        _released_010_schema_objects(),
         _current_schema_objects(),
     )
     predecessor_index = next((i for i, item in enumerate(releases) if item == predecessor), -1)
@@ -340,6 +350,21 @@ def _released_p2_schema_objects() -> dict[str, str]:
 
 @lru_cache
 def _current_schema_objects() -> dict[str, str]:
+    """Return the schema whose date checks cannot round into the following day."""
+    previous = _released_010_schema_objects()
+    rebuilt = tuple(
+        name
+        for name in previous
+        if name in _TIMESTAMP_TABLES
+        or name in _COUNTERFACTUAL_TRIGGERS + _DISCORD_TRIGGERS
+        or name.startswith("idx_")
+    )
+    return previous | _released_schema_objects("011_day_end_timestamps.sql", rebuilt)
+
+
+@lru_cache
+def _released_010_schema_objects() -> dict[str, str]:
+    """Return the exact released Discord-delivery schema."""
     return _released_009_schema_objects() | _released_schema_objects(
         "010_discord_deliveries.sql", _DISCORD_TABLES + _DISCORD_INDEXES + _DISCORD_TRIGGERS
     )
@@ -586,6 +611,55 @@ def _apply_judge_calibration_migration(connection: sqlite3.Connection) -> None:
             connection.execute("ROLLBACK")
         raise
     finally:
+        connection.execute("PRAGMA foreign_keys = ON")
+
+
+def _apply_day_end_timestamp_migration(connection: sqlite3.Connection) -> None:
+    """Rebuild every table whose date check could reject the end of a day.
+
+    ``date()`` on a full timestamp rounds ``23:59:59.999999`` into the next day
+    on some SQLite builds. SQLite cannot alter a CHECK in place, so each table
+    is renamed, recreated, and refilled with its rows and rowids. The legacy
+    rename mode keeps other tables' foreign keys pointing at the original names.
+    """
+    migration_sql = _migration_sql("011_day_end_timestamps.sql")
+    connection.execute("PRAGMA foreign_keys = OFF")
+    connection.execute("PRAGMA legacy_alter_table = ON")
+    try:
+        connection.execute("BEGIN IMMEDIATE")
+        if not _migration_needed(connection, _released_010_schema_objects()):
+            connection.execute("COMMIT")
+            return
+        for table in _TIMESTAMP_TABLES:
+            connection.execute(f"ALTER TABLE {table} RENAME TO {_TIMESTAMP_TABLE_PREFIX}{table}")
+        # Indexes and triggers still belong to the renamed tables, so this pass
+        # creates only the new tables.
+        _execute_schema_statements(connection, migration_sql)
+        for table in _TIMESTAMP_TABLES:
+            columns = ", ".join(
+                row[1] for row in connection.execute(f"PRAGMA table_info({table})")
+            )
+            connection.execute(
+                f"INSERT INTO {table} (rowid, {columns}) "
+                f"SELECT rowid, {columns} FROM {_TIMESTAMP_TABLE_PREFIX}{table}"
+            )
+        for table in _TIMESTAMP_TABLES:
+            connection.execute(f"DROP TABLE {_TIMESTAMP_TABLE_PREFIX}{table}")
+        _execute_schema_statements(connection, migration_sql)
+        if connection.execute("PRAGMA foreign_key_check").fetchall():
+            raise TimestampMigrationError(
+                "Cannot upgrade this Glassbox database because it contains foreign-key "
+                "violations. Repair the database before reopening it."
+            )
+        if _glassbox_schema_sql(connection) != _current_schema_objects():
+            raise _unsupported_schema_error()
+        connection.execute("COMMIT")
+    except Exception:
+        if connection.in_transaction:
+            connection.execute("ROLLBACK")
+        raise
+    finally:
+        connection.execute("PRAGMA legacy_alter_table = OFF")
         connection.execute("PRAGMA foreign_keys = ON")
 
 

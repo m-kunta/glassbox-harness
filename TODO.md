@@ -123,7 +123,7 @@ This is the living project backlog. Refine an item when new evidence changes its
 - [x] Run pytest, Ruff, mypy, and import-contract checks in an independent GitHub Actions code-quality workflow; evidence gates remain separate.
 - [ ] Record and periodically refresh an operator-reviewed drift gate report on the protected base branch.
 - [x] Review the two tracked `.superpowers/sdd/discord-final-*-report.md` scratch reports and remove them from version control; their operational limits are recorded in the README.
-- [ ] Fix timestamp constraints that reject values in the last half millisecond of a day on some SQLite builds (`date()` rounds into the next day); this fails two tests in the macOS code-quality workflow and needs a schema migration.
+- [x] Fix timestamp constraints that rejected values in the last half millisecond of a day on some SQLite builds; migration 011 rebuilds the affected tables so `date()` receives only the calendar date.
 
 ## Demand-triggered backlog
 

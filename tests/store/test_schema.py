@@ -870,12 +870,16 @@ def test_schema_sql_matches_the_released_migrations() -> None:
     discord_migration = (STORE_ROOT / "migrations" / "010_discord_deliveries.sql").read_text(
         encoding="utf-8"
     )
+    day_end_migration = (STORE_ROOT / "migrations" / "011_day_end_timestamps.sql").read_text(
+        encoding="utf-8"
+    )
     assert schema_sql == (
         f"{initial_migration}\n{feedback_migration}\n{judge_calibration_migration}\n{drift_migration}"
         f"\n{outcome_migration}\n{remediation_migration}\n{counterfactual_migration}"
         f"\n{counterfactual_status_migration}"
         f"\n{counterfactual_execution_migration}"
         f"\n{discord_migration}"
+        f"\n{day_end_migration}"
     )
 
 
