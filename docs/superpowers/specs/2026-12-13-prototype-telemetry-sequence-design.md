@@ -11,7 +11,7 @@ operational telemetry and P2.4 prerequisites open.
 
 Initialize Glassbox with its supported `dev` environment and the distinct agent
 name `replenishment-triage-synthetic`. The current checked-in drift gate expects
-`replenishment-triage-ai`, so it rejects an honestly labelled synthetic report.
+`replenishment-triage`, so it rejects an honestly labelled synthetic report.
 This cohort check is a safeguard against accidental mixing, not proof of data
 origin or a substitute for operator review. Never promote synthetic reports to
 operational CI evidence.
