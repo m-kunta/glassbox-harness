@@ -1,6 +1,6 @@
 # Prototype replenishment telemetry sequence
 
-Status: approved and implemented in the replenishment-agent repository at commit `af657c6`; recurring scheduling remains separate work.
+Status: approved and implemented in the replenishment-agent repository at commit `af657c6`. Recurring scheduling is not needed; demo data is generated on demand.
 
 ## Goal and provenance
 
@@ -52,6 +52,11 @@ exception data, provider responses, environment values, or credentials.
 This first sequence has no recurring schedule and no external model spending.
 An unattended scheduler or live provider needs separate review of cadence,
 cost controls, credentials, data egress, and stop controls.
+
+Decision (2026-12-13): no recurring schedule is needed. To look at demo data,
+run the runner with a new `--database` path, then start `glassbox serve` with
+`GLASSBOX_DATABASE` set to that path. The decision queue and decision cards show
+the synthetic records; drift reports `insufficient_data`.
 
 ## Drift interpretation and verification
 

@@ -11,7 +11,8 @@ permissions:
 
 jobs:
   quality:
-    runs-on: ubuntu-latest
+    # macOS: the drift scheduler and its tests use Darwin-only file operations.
+    runs-on: macos-latest
     steps:
       - name: Check out code
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683

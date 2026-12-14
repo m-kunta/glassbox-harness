@@ -10,6 +10,7 @@ def test_quality_workflow_runs_checks_on_proposed_code() -> None:
     workflow = yaml.load(path.read_text(), Loader=yaml.BaseLoader)
     assert set(workflow["on"]) == {"pull_request", "push", "workflow_dispatch"}
     assert workflow["permissions"] == {"contents": "read"}
+    assert workflow["jobs"]["quality"]["runs-on"] == "macos-latest"
     steps = workflow["jobs"]["quality"]["steps"]
     assert steps[0]["uses"] == "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683"
     assert steps[0]["with"] == {"persist-credentials": "false"}

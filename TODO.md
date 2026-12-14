@@ -99,7 +99,7 @@ This is the living project backlog. Refine an item when new evidence changes its
 - [x] Implement judge calibration against human labels and enforce agreement thresholds; actual calibration remains dependent on real labeled decisions and judge results.
 - [x] Add policy-governed drift monitoring with immutable baselines, CLI audit snapshots, and a read-only local report.
 - [x] Add a bounded synthetic replenishment-agent telemetry runner in the agent repository (commit `af657c6`); its scripted-provider traces are prototype evidence only.
-- [ ] Design and review recurring synthetic telemetry runs, including database rotation, retention, overlap handling, and stop controls; the current runner refuses an existing database and does not schedule itself.
+- [x] Decide on recurring synthetic telemetry runs: not needed (2026-12-13). Demo data is generated on demand with the bounded runner, so no schedule, retention, or stop controls are built.
 - [x] Add explicit cost ingestion; preserve null costs as missing observations. `trace_cost_usd` remains disabled until a versioned policy enables it and a new baseline is created.
 - [ ] Enable optional `trace_latency_ms` monitoring for an agent only after verifying trace cadence supports the 200-trace baseline and 100-trace recent sample floors; create a new policy-hash baseline.
 - [x] Add offline counterfactual prompt providers with explicit egress consent and auditable reports.
