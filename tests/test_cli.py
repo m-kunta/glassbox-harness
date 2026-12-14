@@ -405,10 +405,52 @@ def test_counterfactual_remote_preflight_requires_confirmation_before_provider_f
     assert "base_url=https://api.openai.com/v1" in captured.err
     assert "prompt_version=counterfactual_v1" in captured.err
     assert "selected_count=1 capture_count=0" in captured.err
-    assert captured.err.endswith("glassbox: unable to run counterfactual command\n")
+    assert captured.err.endswith(
+        "glassbox: remote counterfactual provider requires --confirm-egress before any "
+        "decision data leaves this machine; no request was sent\n"
+    )
     assert captured.out == ""
     assert factories == []
     assert provider.calls == []
+
+
+@pytest.mark.parametrize("settings,message", [
+    ({}, "GLASSBOX_COUNTERFACTUAL_PROVIDER is required"),
+    ({"GLASSBOX_COUNTERFACTUAL_PROVIDER": "PRIVATE_VALUE"},
+     "unsupported counterfactual provider"),
+    ({"GLASSBOX_COUNTERFACTUAL_PROVIDER": "claude"},
+     "GLASSBOX_COUNTERFACTUAL_MODEL is required"),
+    ({"GLASSBOX_COUNTERFACTUAL_PROVIDER": "claude",
+      "GLASSBOX_COUNTERFACTUAL_MODEL": "PRIVATE_VALUE"},
+     "ANTHROPIC_API_KEY is required"),
+    ({"GLASSBOX_COUNTERFACTUAL_PROVIDER": "ollama",
+      "GLASSBOX_COUNTERFACTUAL_MODEL": "model",
+      "GLASSBOX_COUNTERFACTUAL_OLLAMA_URL": "http://user:PRIVATE_VALUE@localhost"},
+     "GLASSBOX_COUNTERFACTUAL_OLLAMA_URL must be an HTTP(S) URL"),
+])
+def test_counterfactual_configuration_errors_name_the_setting_without_its_value(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys,
+    settings: dict[str, str], message: str,
+) -> None:  # type: ignore[no-untyped-def]
+    from glassbox.cli import main
+    from glassbox.eval import counterfactual_config
+
+    for key in (
+        "GLASSBOX_COUNTERFACTUAL_PROVIDER", "GLASSBOX_COUNTERFACTUAL_MODEL",
+        "GLASSBOX_COUNTERFACTUAL_OLLAMA_URL",
+        "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY",
+    ):
+        monkeypatch.delenv(key, raising=False)
+    for key, value in settings.items():
+        monkeypatch.setenv(key, value)
+    monkeypatch.setattr(counterfactual_config, "dotenv_values", lambda *_, **__: {})
+    database_path = tmp_path / "unused.sqlite3"
+
+    assert main(_counterfactual_run_args(database_path)) == 2
+    captured = capsys.readouterr()
+    assert captured.err == f"glassbox: {message}\n"
+    assert captured.out == ""
+    assert not database_path.exists()
 
 
 def test_counterfactual_config_reads_glassbox_root_not_caller_dotenv(

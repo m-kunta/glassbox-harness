@@ -221,7 +221,10 @@ def main(argv: Sequence[str] | None = None) -> int:
                 load_prompt_artifact,
                 run_counterfactual,
             )
-            from glassbox.eval.counterfactual_config import load_counterfactual_config
+            from glassbox.eval.counterfactual_config import (
+                CounterfactualConfigError,
+                load_counterfactual_config,
+            )
             from glassbox.eval.counterfactual_provider import create_counterfactual_provider
 
             database_path = Path(arguments.database)
@@ -241,9 +244,14 @@ def main(argv: Sequence[str] | None = None) -> int:
                                  sort_keys=True, separators=(",", ":")))
                 return 0
 
-            counterfactual_config = load_counterfactual_config(
-                Path(__file__).resolve().parents[1], os.environ
-            )
+            try:
+                counterfactual_config = load_counterfactual_config(
+                    Path(__file__).resolve().parents[1], os.environ
+                )
+            except CounterfactualConfigError as error:
+                # These messages name the setting at fault and never include its value.
+                print(f"glassbox: {error}", file=sys.stderr)
+                return 2
             prompt = load_prompt_artifact(arguments.prompt)
             counterfactual_policy = load_outcome_policy(
                 arguments.outcome_policy
@@ -284,7 +292,12 @@ def main(argv: Sequence[str] | None = None) -> int:
                 file=sys.stderr,
             )
             if counterfactual_config.is_remote and not arguments.confirm_egress:
-                raise ValueError("remote egress requires confirmation")
+                print(
+                    "glassbox: remote counterfactual provider requires --confirm-egress "
+                    "before any decision data leaves this machine; no request was sent",
+                    file=sys.stderr,
+                )
+                return 2
             counterfactual_result_report = run_counterfactual(
                 database_path, counterfactual_config, prompt, counterfactual_policy, decided_since,
                 arguments.max_cases, arguments.blob_dir,
