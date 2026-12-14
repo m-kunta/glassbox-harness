@@ -100,9 +100,11 @@ This is the living project backlog. Refine an item when new evidence changes its
 - [x] Add policy-governed drift monitoring with immutable baselines, CLI audit snapshots, and a read-only local report.
 - [x] Add a bounded synthetic replenishment-agent telemetry runner in the agent repository (commit `af657c6`); its scripted-provider traces are prototype evidence only.
 - [x] Decide on recurring synthetic telemetry runs: not needed (2026-12-13). Demo data is generated on demand with the bounded runner, so no schedule, retention, or stop controls are built.
+- [ ] If non-synthetic agent runs become a requirement, design and verify collector initialization in the normal replenishment-agent execution path; the existing synthetic runner and evaluation integrations do not establish that normal runs persist traces.
 - [x] Add explicit cost ingestion; preserve null costs as missing observations. `trace_cost_usd` remains disabled until a versioned policy enables it and a new baseline is created.
 - [ ] Enable optional `trace_latency_ms` monitoring for an agent only after verifying trace cadence supports the 200-trace baseline and 100-trace recent sample floors; create a new policy-hash baseline.
 - [x] Add offline counterfactual prompt providers with explicit egress consent and auditable reports.
+- [ ] Give counterfactual setup errors actionable, safe distinctions for invalid provider configuration and missing egress confirmation instead of the shared generic failure.
 - [x] Add opt-in live decision-time shadow execution for approved counterfactual prompts, preserving fail-open production behaviour and bounded cost/latency.
 - [x] Add Discord notification delivery for operational alerts.
 - [x] Add opt-in macOS daily drift scheduling with explicit install, status, replacement, and removal commands.
@@ -118,7 +120,9 @@ This is the living project backlog. Refine an item when new evidence changes its
 
 - [x] Add dashboard generation.
 - [x] Wire CI workflow automation.
+- [x] Run pytest, Ruff, mypy, and import-contract checks in an independent GitHub Actions code-quality workflow; evidence gates remain separate.
 - [ ] Record and periodically refresh an operator-reviewed drift gate report on the protected base branch.
+- [ ] Review the two tracked `.superpowers/sdd/discord-final-*-report.md` scratch reports and remove them from version control if they are no longer needed.
 
 ## Demand-triggered backlog
 
