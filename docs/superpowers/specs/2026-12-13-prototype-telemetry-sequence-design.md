@@ -1,6 +1,6 @@
 # Prototype replenishment telemetry sequence
 
-Status: revised draft for review.
+Status: approved and implemented in the replenishment-agent repository at commit `af657c6`; recurring scheduling remains separate work.
 
 ## Goal and provenance
 

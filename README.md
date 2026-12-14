@@ -32,6 +32,16 @@ modifying its database:
 glassbox --database glassbox.sqlite3 trace <trace-id>
 ```
 
+The replenishment-agent repository also provides
+`scripts/run_prototype_telemetry.py` (introduced in agent commit `af657c6`)
+for a bounded run of one to three scripted synthetic scenarios. It writes to a
+new database using the `replenishment-triage-synthetic` cohort and `dev`
+environment; the agent repository's README documents its command and limits.
+This is local prototype evidence, not operational telemetry. The runner does not
+schedule itself, and its database cannot be reused for a later invocation.
+Real-telemetry drift prerequisites and the real-planner usability session remain
+open in [TODO.md](TODO.md).
+
 Run the P0 overhead acceptance benchmark (30 baseline and 30 instrumented
 runs by default) with:
 

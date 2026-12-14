@@ -1,5 +1,8 @@
 # Prototype Telemetry Sequence Implementation Plan
 
+Status: implemented in the replenishment-agent repository at commit `af657c6`.
+The bounded runner is not scheduled; recurring execution remains separate work.
+
 **Goal:** Run a bounded, deterministic replenishment-agent sequence and persist verifiably synthetic Glassbox traces.
 
 **Architecture:** An explicit runner in the replenishment-agent repository constructs isolated sample scenarios, replaces both module-local provider factories, and executes the traced agent sequentially into a new prototype database. Tests check persisted results and forbid side effects. This repository retains the design and plan; the runner and its tests belong to the agent repository.
