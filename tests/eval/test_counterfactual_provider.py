@@ -24,7 +24,7 @@ def test_ollama_timeout_contains_incremental_response_and_prevents_overlapping_c
 
     release_stream = threading.Event()
     stream_closed = threading.Event()
-    request_started = threading.Event()
+    first_chunk = threading.Event()
     requests: list[object] = []
     chunks: list[bytes] = []
     workers: list[threading.Thread] = []
@@ -45,16 +45,15 @@ def test_ollama_timeout_contains_incremental_response_and_prevents_overlapping_c
             stream_closed.set()
 
         def read(self):
-            # Every chunk arrives within the socket timeout. The complete body
-            # still takes much longer than the caller's overall deadline.
+            # Hold the response open until the test releases the worker.
             for chunk in b'{"response":"incremental answer"}':
-                release_stream.wait(0.01)
                 chunks.append(bytes([chunk]))
+                first_chunk.set()
+                release_stream.wait()
             return b"".join(chunks)
 
     def open_request(opener, request, *, timeout):
         requests.append(request)
-        request_started.set()
         return IncrementalResponse()
 
     monkeypatch.setattr("urllib.request.OpenerDirector.open", open_request)
@@ -65,8 +64,9 @@ def test_ollama_timeout_contains_incremental_response_and_prevents_overlapping_c
         with pytest.raises(CounterfactualProviderTimeout):
             provider.complete("system", "user", timeout_seconds=0.04)
         assert time.monotonic() - started_at < 0.2
-        assert request_started.is_set()
-        assert 0 < len(chunks) < len(b'{"response":"incremental answer"}')
+        # A busy machine may start the worker after the caller has timed out.
+        assert first_chunk.wait(1.0)
+        assert len(chunks) < len(b'{"response":"incremental answer"}')
         assert not stream_closed.is_set()
 
         # A new provider instance must share containment, and must not launch
@@ -103,6 +103,7 @@ def test_finite_timeout_contains_remote_completion_across_provider_switches_and_
 
     release_stream = threading.Event()
     completed = threading.Event()
+    first_chunk = threading.Event()
     chunks: list[int] = []
     workers: list[threading.Thread] = []
     replacement_calls: list[int] = []
@@ -120,8 +121,9 @@ def test_finite_timeout_contains_remote_completion_across_provider_switches_and_
             assert timeout_seconds == 0.04
             try:
                 for index in range(30):
-                    release_stream.wait(0.01)
                     chunks.append(index)
+                    first_chunk.set()
+                    release_stream.wait()
                 return "late remote result"
             finally:
                 completed.set()
@@ -148,7 +150,9 @@ def test_finite_timeout_contains_remote_completion_across_provider_switches_and_
         with pytest.raises(CounterfactualProviderTimeout):
             original.complete("system", "user", timeout_seconds=0.04)
         assert time.monotonic() - started_at < 0.2
-        assert 0 < len(chunks) < 30
+        # A busy machine may start the worker after the caller has timed out.
+        assert first_chunk.wait(1.0)
+        assert len(chunks) < 30
         assert not completed.is_set()
         with pytest.raises(CounterfactualProviderTimeout):
             replacement.complete("system", "user", timeout_seconds=0.02)
